@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Choose a Door!</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #fdfbf7;
+            font-family: 'Georgia', serif;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 28px;
+            z-index: 5;
+        }
+
+        /* Container for the doors */
+        .door-container {
+            display: flex;
+            gap: 30px;
+            z-index: 5;
+        }
+
+        /* The Door Styling */
+        .door {
+            position: relative;
+            width: 120px;
+            height: 200px;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: inset -5px -5px 15px rgba(0,0,0,0.2), 0 10px 20px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .door:active {
+            transform: scale(0.95);
+            box-shadow: inset -2px -2px 10px rgba(0,0,0,0.2), 0 5px 10px rgba(0,0,0,0.1);
+        }
+
+        .blue-door {
+            background-color: #4a90e2;
+            border: 2px solid #357abd;
+        }
+
+        .red-door {
+            background-color: #e74c3c;
+            border: 2px solid #c0392b;
+        }
+
+        /* The Doorknobs */
+        .knob {
+            width: 15px;
+            height: 15px;
+            background-color: #f1c40f;
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: inset -2px -2px 5px rgba(0,0,0,0.3);
+        }
+
+        .blue-door .knob {
+            right: 10px; /* Knob on the right side of left door */
+        }
+
+        .red-door .knob {
+            left: 10px; /* Knob on the left side of right door */
+        }
+
+        /* Door Panels (For a realistic look) */
+        .panel {
+            position: absolute;
+            width: 70%;
+            height: 35%;
+            background: rgba(255,255,255,0.1);
+            left: 15%;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .panel.top { top: 10%; }
+        .panel.bottom { bottom: 10%; }
+
+        /* The Reward Popup Modal */
+        #reward-modal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(5px);
+            z-index: 20;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .reward-card {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            max-width: 85%;
+            width: 320px;
+            border: 2px solid #ffb3b3;
+        }
+
+        #reward-text {
+            font-size: 22px;
+            color: #d9534f;
+            font-weight: bold;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+
+        .close-btn {
+            background-color: #ff7675;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 118, 117, 0.4);
+            transition: transform 0.1s;
+        }
+
+        .close-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Floating particles for when a door opens */
+        .particle {
+            position: absolute;
+            font-size: 24px;
+            pointer-events: none;
+            animation: floatUp 1.5s ease-out forwards;
+            z-index: 25;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.5); opacity: 1; }
+            100% { transform: translateY(-150px) scale(1.2); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Pick a door... any door!</h1>
+
+    <div class="door-container">
+        <!-- Blue Door -->
+        <div class="door blue-door" onclick="openDoor(event)">
+            <div class="panel top"></div>
+            <div class="panel bottom"></div>
+            <div class="knob"></div>
+        </div>
+
+        <!-- Red Door -->
+        <div class="door red-door" onclick="openDoor(event)">
+            <div class="panel top"></div>
+            <div class="panel bottom"></div>
+            <div class="knob"></div>
+        </div>
+    </div>
+
+    <!-- The Reward Popup -->
+    <div id="reward-modal">
+        <div class="reward-card">
+            <div id="reward-text">Placeholder</div>
+            <button class="close-btn" onclick="closeModal()">Play Again 💖</button>
+        </div>
+    </div>
+
+    <script>
+        const rewardModal = document.getElementById('reward-modal');
+        const rewardText = document.getElementById('reward-text');
+        
+        let lastCompliment = "";
+
+        // ADD YOUR CUSTOM REWARDS HERE!
+        const compliments = [
+            "You get ten thousand lifetimes of happiness! ✨",
+            "You win an infinite amount of forehead kisses! 😘",
+            "You unlocked: One giant, warm hug that lasts forever! 🤗",
+            "Prize: The title of the most beautiful girl in the entire world! 💖",
+            "You get a lifetime supply of my love and attention! 🥰",
+            "Reward: One uninterrupted movie night where YOU pick the movie! 🍿",
+            "You win: My heart, all over again! 💘",
+            "Bonus: An unlimited pass for cuddles on demand! 🧸",
+            "You receive: The absolute certainty that I am so incredibly proud of you! 🌟",
+            "Jackpot! You get a boyfriend who loves you more than anything! 🎊"
+        ];
+
+        function openDoor(event) {
+            // Pick a random compliment that is DIFFERENT from the last one
+            let randomMsg;
+            do {
+                randomMsg = compliments[Math.floor(Math.random() * compliments.length)];
+            } while (randomMsg === lastCompliment && compliments.length > 1);
+            
+            lastCompliment = randomMsg;
+            
+            // Set the text
+            rewardText.innerText = randomMsg;
+
+            // Add a tiny delay so the door click animation finishes before the popup appears
+            setTimeout(() => {
+                rewardModal.style.display = 'flex';
+                // Trigger a little confetti/heart pop from the mouse click coordinates
+                createPop(event.clientX, event.clientY);
+            }, 150);
+        }
+
+        function closeModal() {
+            rewardModal.style.display = 'none';
+        }
+
+        // Creates tiny floating emojis when she opens a door
+        function createPop(x, y) {
+            const emojis = ['✨', '💖', '🎉', '🥰'];
+            for(let i = 0; i < 5; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                particle.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                
+                const offsetX = (Math.random() - 0.5) * 100;
+                const offsetY = (Math.random() - 0.5) * 100;
+                
+                particle.style.left = (x + offsetX) + 'px';
+                particle.style.top = (y + offsetY) + 'px';
+                
+                document.body.appendChild(particle);
+                
+                setTimeout(() => {
+                    particle.remove();
+                }, 1500);
+            }
+        }
+    </script>
+
+</body>
+</html>
